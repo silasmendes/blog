@@ -33,6 +33,15 @@ menu:
       params:
         type: search
 
+# Enable comments on blog articles.
+cascade:
+  params:
+    comments: true
+  target:
+    kind: page
+    path: /blog/**
+    environment: production
+
 # Parâmetros do tema Hextra
 params:
   description: Field notes on data engineering
@@ -54,6 +63,15 @@ params:
 
   comments:
     enable: false
+    type: giscus
+    giscus:
+      repo: silasmendes/blog
+      repoId: R_kgDORyfjAg
+      category: Blog comments
+      categoryId: DIC_kwDORyfjAs4DO1-h
+      mapping: pathname
+      strict: "1"
+      lang: en
 
   page:
     width: normal
