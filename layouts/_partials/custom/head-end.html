@@ -1,3 +1,101 @@
 {{- if eq .RelPermalink "/blog/" }}
 <meta name="google-site-verification" content="1gmD0PnyYWPaFWLQlUlqSy68F3DXJVW3yzz9r1kst9g" />
 {{- end }}
+
+{{- if and hugo.IsProduction (hasPrefix .RelPermalink "/blog/") }}
+<template id="blog-analytics-preferences">
+  <dialog aria-labelledby="blog-analytics-title" style="position:fixed;inset:auto 1rem 1rem auto;z-index:50;margin:0;max-width:min(24rem,calc(100% - 2rem));padding:1rem;border:1px solid GrayText;border-radius:.5rem;color:CanvasText;background:Canvas">
+    <h2 id="blog-analytics-title"><strong>Analytics preferences</strong></h2>
+    <p>Allow Google Analytics to use cookies to measure how visitors find this blog and which articles they read. You can change your choice at any time using Analytics preferences in the footer.</p>
+    <p><a href="https://policies.google.com/technologies/partner-sites" style="text-decoration:underline">How Google uses this data</a></p>
+    <div style="display:flex;flex-wrap:wrap;gap:.75rem;margin-top:.75rem">
+      <button type="button" value="allow" style="padding:.25rem .5rem;border:1px solid;border-radius:.25rem">Allow analytics</button>
+      <button type="button" value="decline" style="padding:.25rem .5rem;border:1px solid;border-radius:.25rem">Decline analytics</button>
+    </div>
+  </dialog>
+  <button type="button" style="margin:.75rem 1rem;text-decoration:underline">Analytics preferences</button>
+</template>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (location.origin !== 'https://www.silasmendes.me') return;
+
+    const measurementId = 'G-CKGD4Y6NB8';
+    const preferenceKey = 'blog-analytics-preference';
+    const disabledKey = 'ga-disable-' + measurementId;
+    const template = document.getElementById('blog-analytics-preferences');
+    const preferences = template.content.cloneNode(true);
+    const dialog = preferences.querySelector('dialog');
+    const settings = preferences.lastElementChild;
+    document.body.append(dialog);
+    (document.querySelector('footer') || document.body).append(settings);
+
+    let preference;
+    try {
+      preference = localStorage.getItem(preferenceKey);
+    } catch {
+      // The visitor can still make a choice for the current page.
+    }
+
+    function startAnalytics() {
+      window[disabledKey] = false;
+      if (document.getElementById('blog-google-tag')) return;
+
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      gtag('consent', 'default', {
+        analytics_storage: 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied'
+      });
+      gtag('consent', 'update', { analytics_storage: 'granted' });
+      gtag('js', new Date());
+      gtag('config', measurementId, {
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+        cookie_domain: location.hostname
+      });
+
+      const tag = document.createElement('script');
+      tag.id = 'blog-google-tag';
+      tag.async = true;
+      tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
+      document.head.append(tag);
+    }
+
+    settings.addEventListener('click', () => {
+      if (!dialog.open) dialog.show();
+    });
+    dialog.addEventListener('click', (event) => {
+      const choice = event.target.value;
+      if (choice !== 'allow' && choice !== 'decline') return;
+
+      preference = choice;
+      try {
+        localStorage.setItem(preferenceKey, choice);
+      } catch {
+        // Keep the choice in memory if storage is unavailable.
+      }
+      dialog.close();
+      settings.focus();
+
+      if (choice === 'allow') {
+        startAnalytics();
+      } else {
+        window[disabledKey] = true;
+        const streamCookie = '_ga_' + measurementId.slice(2);
+        for (const name of ['_ga', streamCookie]) {
+          document.cookie = name + '=; Max-Age=0; Path=/; Secure';
+          document.cookie = name + '=; Max-Age=0; Path=/; Secure; Domain=' + location.hostname;
+        }
+      }
+    });
+
+    if (preference === 'allow') {
+      startAnalytics();
+    } else if (preference !== 'decline') {
+      dialog.show();
+    }
+  });
+</script>
+{{- end }}
